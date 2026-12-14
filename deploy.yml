@@ -1,0 +1,37 @@
+# First build once:  docker compose build && docker save ipacct-exporter:1.0 -o ipacct-exporter.tar
+- name: Deploy ipacct-exporter
+  hosts: all
+  become: true
+  serial: [1, 10, 30]
+  vars:
+    app_dir: /opt/ipacct-exporter
+  tasks:
+    - name: Create directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy compose file and image
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ app_dir }}/"
+        mode: "0644"
+      loop: [docker-compose.yml, ipacct-exporter.tar]
+
+    - name: Load image
+      ansible.builtin.command: docker load -i {{ app_dir }}/ipacct-exporter.tar
+      changed_when: false
+
+    - name: Start exporter
+      ansible.builtin.command:
+        cmd: docker compose up -d --no-build
+        chdir: "{{ app_dir }}"
+
+    - name: Check metrics
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9477/metrics
+      register: r
+      until: r.status == 200
+      retries: 6
+      delay: 5

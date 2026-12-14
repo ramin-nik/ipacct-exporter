@@ -1,0 +1,13 @@
+services:
+  ipacct-exporter:
+    image: ipacct-exporter:1.0
+    container_name: ipacct-exporter
+    restart: unless-stopped
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    environment:
+      LISTEN: ":9477"
+      TOP: "100"
+      # IFACE: "ens192"   # default: the default-route interface
